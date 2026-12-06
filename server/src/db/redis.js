@@ -1,8 +1,12 @@
 
-
+//!  Along with Upstash Redis connection
 
 export const redisConnection= {
     host: process.env.REDIS_HOST || "localhost",
-    port: parseInt(process.env.REDIS_PORT) || 6379,
-    password: process.env.REDIS_PASSWORD
+    port: parseInt(process.env.REDIS_PORT || 6379, 10),
+    password: process.env.REDIS_PASSWORD || undefined,
+
+    ...(process.env.REDIS_TLS === "true" && {
+        tls: {}
+    })
 };
