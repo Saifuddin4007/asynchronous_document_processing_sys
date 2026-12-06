@@ -13,7 +13,7 @@ export const pdfProcessor= async (fileUrl)=>{
     const numPage= result.numpages;
     const metaData= result.info;
 
-    text= text.trim();
+    text= text.replace(/\u0000/g, '').trim();
     if(!text){
         throw new Error('pdf is scanned-pdf. text extraction failed');
     }

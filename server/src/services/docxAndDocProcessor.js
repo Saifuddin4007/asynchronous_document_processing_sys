@@ -9,7 +9,7 @@ export const docxAndDocProcessor = async (fileUrl)=>{
     let text= result.value;
     const metadata= result.messages; 
 
-    text= text.trim();
+    text= text.replace(/\u0000/g, '').trim();
     if(!text){
         throw new Error("doc/docx text extraction failed");
     }
