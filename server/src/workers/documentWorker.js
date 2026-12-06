@@ -3,6 +3,29 @@ import pool from '../db/pool.js';
 import { redisConnection } from '../db/redis.js';
 import { documentProcessor } from '../services/documentProcessor.js';
 
+function removeNullCharacters(value) {
+    if (typeof value === 'string') {
+        return value.replace(/\u0000/g, '');
+    }
+
+    if (Array.isArray(value)) {
+        return value.map(removeNullCharacters);
+    }
+
+    if (value !== null && typeof value === 'object') {
+        return Object.fromEntries(
+            Object.entries(value).map(([key, val]) => [
+                key,
+                removeNullCharacters(val)
+            ])
+        );
+    }
+
+    return value;
+}
+
+
+
 export const worker = new Worker(
     'document-processing',
 
@@ -42,6 +65,13 @@ export const worker = new Worker(
 
             const docProcessorResult = await documentProcessor(stored_filename, mime_type);
 
+            console.log(
+                'Contains NUL:',
+                JSON.stringify(docProcessorResult).includes('\\u0000')
+            );
+
+            const sanitizedResult= removeNullCharacters(docProcessorResult);
+
             await job.updateProgress(70);
             await pool.query(
                 `UPDATE jobs
@@ -72,7 +102,7 @@ export const worker = new Worker(
                         reviewed_data= EXCLUDED.reviewed_data,
                         is_finalized= EXCLUDED.is_finalized,
                         finalised_at= EXCLUDED.finalised_at`,
-                    [docProcessorResult, null, false, null, document_id]
+                    [sanitizedResult, null, false, null, document_id]
                 );
 
                 await client.query(
